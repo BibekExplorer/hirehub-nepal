@@ -10,12 +10,14 @@ dotenv.config();
 
 const app = express();
 
+// ✅ Trust Render's proxy
+app.set('trust proxy', 1);
+
 // ─── Security Middleware ───────────────────────────────────────────────────────
 app.use(helmet());
 app.use(xssClean());
 
-// Rate limiting: 100 requests per 15 minutes per IP
-// Disabled in test environment to avoid interfering with tests
+// Rate limiting
 if (process.env.NODE_ENV !== 'test') {
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -61,13 +63,13 @@ app.use((err, req, res, next) => {
 });
 
 // ─── Database & Server Start ──────────────────────────────────────────────────
-// ✅ KEY FIX: Only connect to DB and start server if NOT in test mode
-// Tests use their own in-memory MongoDB via setup.js
 const PORT = process.env.PORT || 5000;
 
 if (process.env.NODE_ENV !== 'test') {
   mongoose
-    .connect(process.env.MONGO_URI)
+    .connect(process.env.MONGO_URI, {
+      tls: true,
+    })
     .then(() => {
       console.log('✅ MongoDB connected');
       app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
@@ -78,5 +80,4 @@ if (process.env.NODE_ENV !== 'test') {
     });
 }
 
-// Export app for testing
 module.exports = app;
